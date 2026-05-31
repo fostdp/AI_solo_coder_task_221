@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>社区食堂菜品投票系统</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🍽️ 社区食堂菜品投票系统</h1>
+      <p>让居民决定今天吃什么！</p>
+    </header>
+    
+    <nav class="navigation">
+      <a href="admin.html" class="nav-link">📋 管理员</a>
+      <a href="vote.html" class="nav-link active">🗳️ 投票</a>
+      <a href="stats.html" class="nav-link">📊 统计</a>
+    </nav>
+
+    <div class="card">
+      <h2>欢迎使用社区食堂菜品投票系统</h2>
+      <p style="margin-bottom: 20px; line-height: 1.8;">
+        这是一个让居民参与食堂菜单决策的互动平台。居民可以对候选菜品进行投票和建议，
+        投票结束后系统会自动统计结果并生成采购清单。
+      </p>
+      
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; text-align: center;">
+          <div style="font-size: 2.5rem; margin-bottom: 10px;">👨‍💼</div>
+          <h3 style="margin-bottom: 8px;">管理员</h3>
+          <p style="font-size: 0.9rem; color: #666;">发布明日候选菜单，管理投票状态</p>
+        </div>
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; text-align: center;">
+          <div style="font-size: 2.5rem; margin-bottom: 10px;">👨‍👩‍👧‍👦</div>
+          <h3 style="margin-bottom: 8px;">居民</h3>
+          <p style="font-size: 0.9rem; color: #666;">对菜品点赞或提出修改建议</p>
+        </div>
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; text-align: center;">
+          <div style="font-size: 2.5rem; margin-bottom: 10px;">📈</div>
+          <h3 style="margin-bottom: 8px;">统计</h3>
+          <p style="font-size: 0.9rem; color: #666;">查看投票结果和采购清单</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="text-align: center;">
+      <h2>开始使用</h2>
+      <p style="margin-bottom: 20px;">选择上方导航栏进入对应的功能模块</p>
+      <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+        <a href="admin.html" class="btn btn-primary">进入管理员端</a>
+        <a href="vote.html" class="btn btn-success">进入投票端</a>
+        <a href="stats.html" class="btn btn-warning">查看统计</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

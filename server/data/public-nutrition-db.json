@@ -1,0 +1,222 @@
+{
+  "红烧肉": {
+    "calories": 350,
+    "protein": 15,
+    "fat": 32,
+    "carbs": 5,
+    "fiber": 1,
+    "allergens": ["大豆"],
+    "tags": ["高蛋白", "高脂肪", "传统名菜"],
+    "cookingTime": "90分钟",
+    "difficulty": "中等"
+  },
+  "鱼香肉丝": {
+    "calories": 220,
+    "protein": 18,
+    "fat": 12,
+    "carbs": 15,
+    "fiber": 3,
+    "allergens": ["大豆"],
+    "tags": ["辣味", "下饭"],
+    "cookingTime": "20分钟",
+    "difficulty": "简单"
+  },
+  "宫保鸡丁": {
+    "calories": 280,
+    "protein": 22,
+    "fat": 18,
+    "carbs": 12,
+    "fiber": 2,
+    "allergens": ["花生", "大豆"],
+    "tags": ["辣味", "高蛋白", "经典"],
+    "cookingTime": "25分钟",
+    "difficulty": "中等"
+  },
+  "麻婆豆腐": {
+    "calories": 180,
+    "protein": 12,
+    "fat": 10,
+    "carbs": 8,
+    "fiber": 4,
+    "allergens": ["大豆"],
+    "tags": ["辣味", "素食", "低成本"],
+    "cookingTime": "15分钟",
+    "difficulty": "简单"
+  },
+  "清蒸鲈鱼": {
+    "calories": 160,
+    "protein": 32,
+    "fat": 5,
+    "carbs": 2,
+    "fiber": 0,
+    "allergens": ["鱼类"],
+    "tags": ["清淡", "高蛋白", "低脂肪"],
+    "cookingTime": "20分钟",
+    "difficulty": "简单"
+  },
+  "糖醋排骨": {
+    "calories": 420,
+    "protein": 18,
+    "fat": 28,
+    "carbs": 25,
+    "fiber": 1,
+    "allergens": ["大豆"],
+    "tags": ["酸甜", "高蛋白"],
+    "cookingTime": "60分钟",
+    "difficulty": "中等"
+  },
+  "可乐鸡翅": {
+    "calories": 320,
+    "protein": 25,
+    "fat": 18,
+    "carbs": 20,
+    "fiber": 0,
+    "allergens": [],
+    "tags": ["甜味", "人气菜品"],
+    "cookingTime": "30分钟",
+    "difficulty": "简单"
+  },
+  "蒜蓉西兰花": {
+    "calories": 85,
+    "protein": 5,
+    "fat": 5,
+    "carbs": 8,
+    "fiber": 6,
+    "allergens": ["大蒜"],
+    "tags": ["低热量", "素食", "高纤维"],
+    "cookingTime": "10分钟",
+    "difficulty": "简单"
+  },
+  "西红柿炒鸡蛋": {
+    "calories": 150,
+    "protein": 10,
+    "fat": 10,
+    "carbs": 8,
+    "fiber": 2,
+    "allergens": ["鸡蛋"],
+    "tags": ["家常", "简单", "快手菜"],
+    "cookingTime": "10分钟",
+    "difficulty": "简单"
+  },
+  "土豆炖牛肉": {
+    "calories": 380,
+    "protein": 28,
+    "fat": 22,
+    "carbs": 18,
+    "fiber": 3,
+    "allergens": [],
+    "tags": ["高蛋白", "硬菜", "下饭"],
+    "cookingTime": "120分钟",
+    "difficulty": "困难"
+  },
+  "青椒肉丝": {
+    "calories": 200,
+    "protein": 20,
+    "fat": 10,
+    "carbs": 10,
+    "fiber": 3,
+    "allergens": [],
+    "tags": ["辣味", "下饭", "快手"],
+    "cookingTime": "15分钟",
+    "difficulty": "简单"
+  },
+  "紫菜蛋花汤": {
+    "calories": 60,
+    "protein": 5,
+    "fat": 3,
+    "carbs": 4,
+    "fiber": 1,
+    "allergens": ["鸡蛋", "海鲜"],
+    "tags": ["低热量", "汤品"],
+    "cookingTime": "10分钟",
+    "difficulty": "简单"
+  },
+  "炒青菜": {
+    "calories": 50,
+    "protein": 3,
+    "fat": 3,
+    "carbs": 5,
+    "fiber": 3,
+    "allergens": [],
+    "tags": ["低热量", "素食", "健康"],
+    "cookingTime": "8分钟",
+    "difficulty": "简单"
+  },
+  "白米饭": {
+    "calories": 130,
+    "protein": 3,
+    "fat": 0.5,
+    "carbs": 28,
+    "fiber": 1,
+    "allergens": [],
+    "tags": ["主食", "碳水"],
+    "cookingTime": "30分钟",
+    "difficulty": "简单"
+  },
+  "香锅": {
+    "calories": 450,
+    "protein": 25,
+    "fat": 30,
+    "carbs": 20,
+    "fiber": 5,
+    "allergens": ["大豆"],
+    "tags": ["辣味", "人气"],
+    "cookingTime": "30分钟",
+    "difficulty": "中等"
+  },
+  "火锅": {
+    "calories": 500,
+    "protein": 30,
+    "fat": 35,
+    "carbs": 25,
+    "fiber": 3,
+    "allergens": ["大豆", "海鲜"],
+    "tags": ["辣味", "聚餐"],
+    "cookingTime": "60分钟",
+    "difficulty": "中等"
+  },
+  "日式拉面": {
+    "calories": 420,
+    "protein": 18,
+    "fat": 18,
+    "carbs": 48,
+    "fiber": 3,
+    "allergens": ["小麦", "大豆", "鸡蛋"],
+    "tags": ["日式", "主食"],
+    "cookingTime": "40分钟",
+    "difficulty": "中等"
+  },
+  "意式披萨": {
+    "calories": 350,
+    "protein": 15,
+    "fat": 18,
+    "carbs": 35,
+    "fiber": 2,
+    "allergens": ["小麦", "乳制品"],
+    "tags": ["西式", "人气"],
+    "cookingTime": "20分钟",
+    "difficulty": "中等"
+  },
+  "三文鱼刺身": {
+    "calories": 200,
+    "protein": 22,
+    "fat": 12,
+    "carbs": 0,
+    "fiber": 0,
+    "allergens": ["鱼类"],
+    "tags": ["日式", "高蛋白", "低脂肪"],
+    "cookingTime": "10分钟",
+    "difficulty": "困难"
+  },
+  "麻辣香锅": {
+    "calories": 480,
+    "protein": 28,
+    "fat": 32,
+    "carbs": 22,
+    "fiber": 4,
+    "allergens": ["大豆"],
+    "tags": ["辣味", "人气"],
+    "cookingTime": "35分钟",
+    "difficulty": "中等"
+  }
+}

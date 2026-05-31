@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理员面板 - 社区食堂投票系统</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .tab-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      background: #e9ecef;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .tab-btn:hover:not(.active) {
+      background: #dee2e6;
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.active {
+      display: flex;
+    }
+    .modal-content {
+      background: white;
+      padding: 30px;
+      border-radius: 16px;
+      max-width: 600px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .allergen-checkbox {
+      display: inline-block;
+      margin: 5px;
+      padding: 8px 16px;
+      border: 2px solid #dee2e6;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .allergen-checkbox:hover {
+      border-color: #667eea;
+    }
+    .allergen-checkbox.selected {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+    .supplier-card {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+    }
+    .quote-card {
+      background: white;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 10px;
+    }
+    .price-badge {
+      background: #51cf66;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+    .history-card {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+      border-left: 4px solid #667eea;
+    }
+    .winner-badge {
+      background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: #856404;
+      font-weight: 700;
+    }
+    .nutrition-preview {
+      background: #f1f3f5;
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 15px;
+    }
+    .success-toast {
+      background: #51cf66 !important;
+    }
+    .error-toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #ff6b6b;
+      color: white;
+      padding: 15px 25px;
+      border-radius: 8px;
+      z-index: 10000;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    .danger-zone {
+      border: 2px solid #ff6b6b;
+      padding: 20px;
+      border-radius: 12px;
+      background: #fff5f5;
+    }
+    .nutrition-match {
+      background: #d3f9d8;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>👨‍💼 管理员面板</h1>
+      <p>发布菜单，管理投票，查看数据</p>
+    </header>
+    
+    <nav class="navigation">
+      <a href="index.html" class="nav-link">🏠 首页</a>
+      <a href="admin.html" class="nav-link active">📋 管理员</a>
+      <a href="vote.html" class="nav-link">🗳️ 投票</a>
+      <a href="stats.html" class="nav-link">📊 统计</a>
+    </nav>
+
+    <div class="tab-container">
+      <button class="tab-btn active" onclick="switchTab('menu-tab')">📋 菜单管理</button>
+      <button class="tab-btn" onclick="switchTab('nutrition-tab')">🥗 营养数据</button>
+      <button class="tab-btn" onclick="switchTab('suppliers-tab')">🏪 供应商</button>
+      <button class="tab-btn" onclick="switchTab('history-tab')">📅 历史记录</button>
+      <button class="tab-btn" onclick="switchTab('settings-tab')">⚙️ 设置</button>
+    </div>
+
+    <div id="menu-tab" class="tab-content active">
+      <div class="card">
+        <h2>📌 投票状态管理</h2>
+        <div class="status-panel" style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 12px;">
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label style="font-weight: 600; color: #555; font-size: 0.9rem;">当前状态</label>
+            <span id="votingStatus" class="status-badge status-active">投票中</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label style="font-weight: 600; color: #555; font-size: 0.9rem;">操作</label>
+            <button id="toggleVoting" class="btn btn-danger">截止投票</button>
+          </div>
+        </div>
+        
+        <div class="status-panel">
+          <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-weight: 600; color: #555; font-size: 0.9rem;">设置截止日期</label>
+              <input type="date" id="endDate" style="padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-weight: 600; color: #555; font-size: 0.9rem;">设置截止时间</label>
+              <input type="time" id="endTime" value="20:00" style="padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-weight: 600; color: #555; font-size: 0.9rem;">&nbsp;</label>
+              <button class="btn btn-primary" onclick="setEndTime()">⏰ 设置截止</button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-weight: 600; color: #555; font-size: 0.9rem;">&nbsp;</label>
+              <button class="btn btn-warning" onclick="clearEndTime()">❌ 清除截止</button>
+            </div>
+          </div>
+        </div>
+        
+        <div id="endTimeDisplay" style="margin-top: 10px; padding: 10px; background: #e3fafc; border-radius: 8px; display: none;">
+          <strong>⏰ 投票截止时间：</strong><span id="endTimeValue"></span>
+          <br>
+          <small style="color: #666;">达到此时间后投票接口将自动关闭，菜单将归档到历史记录</small>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>➕ 添加明日候选菜品</h2>
+        <form id="addDishForm">
+          <div class="form-group">
+            <label>菜名 * (最多50字符)</label>
+            <input type="text" id="dishName" placeholder="例如：红烧肉" required maxlength="50">
+          </div>
+          <div class="form-group">
+            <label>菜品描述</label>
+            <textarea id="dishDescription" rows="3" placeholder="描述菜品的口味、特点等"></textarea>
+          </div>
+          <div class="form-group">
+            <label>图片URL</label>
+            <input type="text" id="dishImage" placeholder="输入图片地址（可选）">
+          </div>
+          <button type="submit" class="btn btn-primary">发布菜品</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>📋 明日候选菜单</h2>
+        <div id="menuList" class="menu-grid"></div>
+      </div>
+    </div>
+
+    <div id="nutrition-tab" class="tab-content">
+      <div class="card">
+        <h2>🥗 营养数据管理</h2>
+        <p style="color: #666; margin-bottom: 20px;">
+          为菜品添加营养数据，居民投票时可查看热量和过敏原信息。
+          <br>系统已接入公开营养数据库，输入菜名后可自动查询。
+        </p>
+        
+        <div class="form-group">
+          <label>选择菜品</label>
+          <select id="nutritionDishSelect" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px;" onchange="loadDishNutrition()">
+            <option value="">-- 请选择菜品 --</option>
+          </select>
+        </div>
+        
+        <div id="nutritionFormContainer" style="display: none;">
+          <div class="nutrition-preview" id="nutritionMatch" style="display: none;">
+            <strong>📊 公开数据库匹配结果：</strong>
+            <div id="matchContent" style="margin-top: 10px;"></div>
+            <button class="btn btn-primary" style="margin-top: 10px;" onclick="applyMatchNutrition()">✅ 使用此数据</button>
+          </div>
+          
+          <div class="form-group">
+            <label>热量 (千卡/100g)</label>
+            <input type="number" id="nutritionCalories" placeholder="350">
+          </div>
+          
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+            <div class="form-group">
+              <label>蛋白质 (g)</label>
+              <input type="number" id="nutritionProtein" placeholder="15">
+            </div>
+            <div class="form-group">
+              <label>脂肪 (g)</label>
+              <input type="number" id="nutritionFat" placeholder="32">
+            </div>
+            <div class="form-group">
+              <label>碳水化合物 (g)</label>
+              <input type="number" id="nutritionCarbs" placeholder="5">
+            </div>
+            <div class="form-group">
+              <label>膳食纤维 (g)</label>
+              <input type="number" id="nutritionFiber" placeholder="1">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>过敏原 (点击选择)</label>
+            <div id="allergenList">
+              <span class="allergen-checkbox" data-value="大豆">🫘 大豆</span>
+              <span class="allergen-checkbox" data-value="花生">🥜 花生</span>
+              <span class="allergen-checkbox" data-value="鱼类">🐟 鱼类</span>
+              <span class="allergen-checkbox" data-value="海鲜">🦐 海鲜</span>
+              <span class="allergen-checkbox" data-value="鸡蛋">🥚 鸡蛋</span>
+              <span class="allergen-checkbox" data-value="乳制品">🥛 乳制品</span>
+              <span class="allergen-checkbox" data-value="小麦">🌾 小麦</span>
+              <span class="allergen-checkbox" data-value="大蒜">🧄 大蒜</span>
+              <span class="allergen-checkbox" data-value="坚果">🌰 坚果</span>
+              <span class="allergen-checkbox" data-value="芝麻">🫒 芝麻</span>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>标签 (用逗号分隔，如：高蛋白,下饭,传统名菜)</label>
+            <input type="text" id="nutritionTags" placeholder="高蛋白,下饭,传统名菜">
+          </div>
+          
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+            <div class="form-group">
+              <label>烹饪时间</label>
+              <input type="text" id="nutritionCookingTime" placeholder="30分钟">
+            </div>
+            <div class="form-group">
+              <label>难度</label>
+              <select id="nutritionDifficulty" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px;">
+                <option value="简单">简单</option>
+                <option value="中等">中等</option>
+                <option value="困难">困难</option>
+              </select>
+            </div>
+          </div>
+          
+          <button class="btn btn-primary" onclick="saveNutrition()">💾 保存营养数据</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="suppliers-tab" class="tab-content">
+      <div class="card">
+        <h2>🏪 供应商管理</h2>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
+          <button class="btn btn-primary" onclick="showAddSupplierModal()">➕ 添加供应商</button>
+          <button class="btn btn-success" onclick="showAddQuoteModal()">💰 录入报价</button>
+        </div>
+        
+        <h3>📋 供应商列表</h3>
+        <div id="suppliersList"></div>
+        
+        <h3 style="margin-top: 30px;">📝 报价记录</h3>
+        <div id="quotesList"></div>
+      </div>
+    </div>
+
+    <div id="history-tab" class="tab-content">
+      <div class="card">
+        <h2>📅 历史投票记录</h2>
+        <p style="color: #666; margin-bottom: 20px;">
+          每次投票截止后，系统会自动归档菜单和投票结果。
+          您可以回顾历史数据，了解居民偏好。
+        </p>
+        
+        <div id="historyList"></div>
+      </div>
+    </div>
+
+    <div id="settings-tab" class="tab-content">
+      <div class="card">
+        <h2>📊 系统统计</h2>
+        <div class="summary-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px;">
+          <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; text-align: center;">
+            <div class="value" id="statDishes" style="font-size: 2.5rem; font-weight: 800;">0</div>
+            <div class="label" style="font-size: 0.9rem; opacity: 0.9;">📋 菜品数</div>
+          </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; text-align: center;">
+            <div class="value" id="statVotes" style="font-size: 2.5rem; font-weight: 800;">0</div>
+            <div class="label" style="font-size: 0.9rem; opacity: 0.9;">🗳️ 总票数</div>
+          </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; text-align: center;">
+            <div class="value" id="statVoters" style="font-size: 2.5rem; font-weight: 800;">0</div>
+            <div class="label" style="font-size: 0.9rem; opacity: 0.9;">👥 参与用户</div>
+          </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius:  12px; text-align: center;">
+            <div class="value" id="statHistory" style="font-size: 2.5rem; font-weight: 800;">0</div>
+            <div class="label" style="font-size: 0.9rem; opacity: 0.9;">📚 历史记录</div>
+          </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; text-align: center;">
+            <div class="value" id="statSuppliers" style="font-size: 2.5rem; font-weight: 800;">0</div>
+            <div class="label" style="font-size: 0.9rem; opacity: 0.9;">🏪 供应商</div>
+          </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; text-align: center;">
+            <div class="value" id="statQuotes" style="font-size: 2.5rem; font-weight: 800;">0</div>
+            <div class="label" style="font-size: 0.9rem; opacity: 0.9;">💰 报价数</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="danger-zone">
+          <h3>⚠️ 危险操作</h3>
+          <p style="color: #666; margin-bottom: 15px;">以下操作将清除数据，请谨慎操作！</p>
+          <button class="btn btn-danger" onclick="resetAllData()">🗑️ 重置当前菜单和投票</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="supplierModal" class="modal">
+    <div class="modal-content">
+      <h2>➕ 添加供应商</h2>
+      <div class="form-group">
+        <label>供应商名称 *</label>
+        <input type="text" id="supplierName" placeholder="例如：XX蔬菜配送中心">
+      </div>
+      <div class="form-group">
+        <label>联系人</label>
+        <input type="text" id="supplierContact" placeholder="张三">
+      </div>
+      <div class="form-group">
+        <label>联系电话</label>
+        <input type="text" id="supplierPhone" placeholder="13800138000">
+      </div>
+      <div class="form-group">
+        <label>地址</label>
+        <input type="text" id="supplierAddress" placeholder="XX市XX区XX路">
+      </div>
+      <div class="form-group">
+        <label>评分 (1-5)</label>
+        <select id="supplierRating" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px;">
+          <option value="5">⭐⭐⭐⭐⭐ 5分 - 优秀</option>
+          <option value="4" selected>⭐⭐⭐⭐ 4分 - 良好</option>
+          <option value="3">⭐⭐⭐ 3分 - 一般</option>
+          <option value="2">⭐⭐ 2分 - 较差</option>
+          <option value="1">⭐ 1分 - 很差</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <textarea id="supplierNotes" rows="3" placeholder="其他说明信息"></textarea>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-primary" onclick="addSupplier()">💾 保存</button>
+        <button class="btn btn-warning" onclick="closeModal('supplierModal')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="quoteModal" class="modal">
+    <div class="modal-content">
+      <h2>💰 录入报价</h2>
+      <div class="form-group">
+        <label>选择供应商 *</label>
+        <select id="quoteSupplier" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px;">
+          <option value="">-- 请选择供应商 --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>菜品名称 *</label>
+        <input type="text" id="quoteDishName" placeholder="例如：红烧肉（需与投票菜品名一致）">
+      </div>
+      <div class="form-group">
+        <label>单价 (元) *</label>
+        <input type="number" step="0.01" id="quotePrice" placeholder="25.50">
+      </div>
+      <div class="form-group">
+        <label>单位</label>
+        <input type="text" id="quoteUnit" value="份" placeholder="份/斤/个/千克">
+      </div>
+      <div class="form-group">
+        <label>报价有效期开始</label>
+        <input type="date" id="quoteValidFrom">
+      </div>
+      <div class="form-group">
+        <label>报价有效期结束 (可选)</label>
+        <input type="date" id="quoteValidTo">
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <textarea id="quoteNotes" rows="2" placeholder="如：需要提前2天预订"></textarea>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-primary" onclick="addQuote()">💾 保存</button>
+        <button class="btn btn-warning" onclick="closeModal('quoteModal')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let socket;
+    let votingActive = true;
+    let selectedDishId = null;
+    let matchedNutrition = null;
+    let currentSuppliers = [];
+    let currentQuotes = [];
+
+    function showToast(message, type = 'error') {
+      const existing = document.querySelector('.error-toast');
+      if (existing) existing.remove();
+      
+      const toast = document.createElement('div');
+      toast.className = `error-toast ${type === 'success' ? 'success-toast' : ''}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      
+      document.getElementById(tabId).classList.add('active');
+      event.target.classList.add('active');
+      
+      if (tabId === 'nutrition-tab') {
+        loadNutritionDishes();
+      } else if (tabId === 'suppliers-tab') {
+        loadSuppliers();
+        loadQuotes();
+      } else if (tabId === 'history-tab') {
+        loadHistory();
+      } else if (tabId === 'settings-tab') {
+        loadStats();
+      }
+    }
+
+    function showModal(modalId) {
+      document.getElementById(modalId).classList.add('active');
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove('active');
+    }
+
+    async function init() {
+      await loadMenu();
+      await loadVotingStatus();
+      await loadStats();
+      
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      document.getElementById('endDate').value = tomorrow.toISOString().split('T')[0];
+      
+      document.querySelectorAll('.allergen-checkbox').forEach(el => {
+        el.addEventListener('click', () => {
+          el.classList.toggle('selected');
+        });
+      });
+    }
+
+    function connectSocket() {
+      socket = io();
+      
+      socket.on('menuUpdated', (menu) => {
+        renderMenu(menu);
+        loadStats();
+      });
+
+      socket.on('votingStatusChanged', (status) => {
+        updateVotingStatus(status.active, status.endTime);
+      });
+
+      socket.on('voteCast', () => {
+        loadStats();
+      });
+    }
+
+    async function loadMenu() {
+      const res = await fetch('/api/menu');
+      const menu = await res.json();
+      renderMenu(menu);
+    }
+
+    async function loadVotingStatus() {
+      const res = await fetch('/api/voting/status');
+      const status = await res.json();
+      updateVotingStatus(status.active, status.endTime);
+    }
+
+    function updateVotingStatus(active, endTime) {
+      votingActive = active;
+      const statusEl = document.getElementById('votingStatus');
+      const toggleBtn = document.getElementById('toggleVoting');
+      const displayEl = document.getElementById('endTimeDisplay');
+      const valueEl = document.getElementById('endTimeValue');
+      
+      statusEl.className = `status-badge ${active ? 'status-active' : 'status-inactive'}`;
+      statusEl.textContent = active ? '投票中' : '已截止';
+      toggleBtn.className = `btn ${active ? 'btn-danger' : 'btn-success'}`;
+      toggleBtn.textContent = active ? '截止投票' : '开启投票';
+      
+      if (endTime) {
+        displayEl.style.display = 'block';
+        valueEl.textContent = new Date(endTime).toLocaleString('zh-CN');
+      } else {
+        displayEl.style.display = 'none';
+      }
+    }
+
+    function renderMenu(menu) {
+      const container = document.getElementById('menuList');
+      
+      if (menu.length === 0) {
+        container.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding: 40px; color: #999;">暂无菜品，请添加</p>';
+        return;
+      }
+
+      container.innerHTML = menu.map(dish => `
+        <div class="dish-card">
+          <div class="dish-image">
+            ${dish.image ? `<img src="${dish.image}" alt="${dish.name}" onerror="this.parentElement.innerHTML='🍽️'">` : '🍽️'}
+          </div>
+          <div class="dish-content">
+            <div class="dish-name">${dish.name}</div>
+            <div class="dish-description">${dish.description || '暂无描述'}</div>
+            <div class="admin-actions">
+              <button class="btn btn-danger" onclick="deleteDish('${dish.id}')">删除</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function deleteDish(id) {
+      if (!confirm('确定要删除这道菜品吗？删除后无法恢复。')) return;
+      
+      try {
+        await fetch(`/api/menu/${id}`, { method: 'DELETE' });
+        showToast('菜品已删除', 'success');
+      } catch (e) {
+        showToast('删除失败，请重试');
+      }
+    }
+
+    async function setEndTime() {
+      const dateVal = document.getElementById('endDate').value;
+      const timeVal = document.getElementById('endTime').value;
+      
+      if (!dateVal || !timeVal) {
+        showToast('请选择日期和时间');
+        return;
+      }
+      
+      const endTime = new Date(`${dateVal}T${timeVal}`);
+      
+      if (endTime <= new Date()) {
+        showToast('截止时间必须在当前时间之后');
+        return;
+      }
+      
+      try {
+        await fetch('/api/voting/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active: true, endTime: endTime.toISOString() })
+        });
+        showToast('截止时间设置成功！', 'success');
+        loadVotingStatus();
+      } catch (e) {
+        showToast('设置失败，请重试');
+      }
+    }
+
+    async function clearEndTime() {
+      try {
+        await fetch('/api/voting/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active: votingActive, endTime: null })
+        });
+        showToast('已清除截止时间', 'success');
+        loadVotingStatus();
+      } catch (e) {
+        showToast('清除失败，请重试');
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const stats = await res.json();
+        
+        document.getElementById('statDishes').textContent = stats.summary?.totalDishes || 0;
+        document.getElementById('statVotes').textContent = stats.summary?.totalVotes || 0;
+        document.getElementById('statVoters').textContent = stats.summary?.uniqueVoters || 0;
+        document.getElementById('statHistory').textContent = stats.historyCount || 0;
+        document.getElementById('statSuppliers').textContent = stats.summary?.totalSuppliers || 0;
+        document.getElementById('statQuotes').textContent = stats.summary?.totalQuotes || 0;
+      } catch (e) {
+        console.error('加载统计失败:', e);
+      }
+    }
+
+    async function loadNutritionDishes() {
+      const res = await fetch('/api/menu');
+      const menu = await res.json();
+      
+      const select = document.getElementById('nutritionDishSelect');
+      select.innerHTML = '<option value="">-- 请选择菜品 --</option>' + 
+        menu.map(dish => `<option value="${dish.id}">${dish.name}</option>`).join('');
+      
+      document.getElementById('nutritionFormContainer').style.display = 'none';
+    }
+
+    async function loadDishNutrition() {
+      const select = document.getElementById('nutritionDishSelect');
+      selectedDishId = select.value;
+      matchedNutrition = null;
+      
+      if (!selectedDishId) {
+        document.getElementById('nutritionFormContainer').style.display = 'none';
+        return;
+      }
+      
+      document.getElementById('nutritionFormContainer').style.display = 'block';
+      document.getElementById('nutritionMatch').style.display = 'none';
+      
+      document.querySelectorAll('.allergen-checkbox').forEach(el => el.classList.remove('selected'));
+      document.getElementById('nutritionCalories').value = '';
+      document.getElementById('nutritionProtein').value = '';
+      document.getElementById('nutritionFat').value = '';
+      document.getElementById('nutritionCarbs').value = '';
+      document.getElementById('nutritionFiber').value = '';
+      document.getElementById('nutritionTags').value = '';
+      document.getElementById('nutritionCookingTime').value = '';
+      
+      try {
+        const res = await fetch(`/api/nutrition/${selectedDishId}`);
+        const data = await res.json();
+        
+        if (data.nutrition) {
+          if (data.source === '已保存') {
+            fillNutritionForm(data.nutrition);
+          } else {
+            showNutritionMatch(data);
+          }
+        }
+      } catch (e) {
+        console.error('加载营养数据失败:', e);
+      }
+    }
+
+    function showNutritionMatch(data) {
+      const matchDiv = document.getElementById('nutritionMatch');
+      matchDiv.style.display = 'block';
+      
+      const n = data.nutrition;
+      matchedNutrition = n;
+      
+      let html = `<p><strong>来源:</strong> ${data.source}`;
+      if (data.matchedName) {
+        html += ` (匹配到: ${data.matchedName})`;
+      }
+      html += `</p>`;
+      html += `<p>🔥 热量: ${n.calories || '-'} 千卡 | 💪 蛋白: ${n.protein || '-'}g | 🧈 脂肪: ${n.fat || '-'}g | 🍞 碳水: ${n.carbs || '-'}g</p>`;
+      
+      if (n.allergens && n.allergens.length > 0) {
+        html += `<p>⚠️ 过敏原: ${n.allergens.join(', ')}</p>`;
+      }
+      if (n.tags && n.tags.length > 0) {
+        html += `<p>🏷️ 标签: ${n.tags.join(', ')}</p>`;
+      }
+      
+      document.getElementById('matchContent').innerHTML = html;
+    }
+
+    function applyMatchNutrition() {
+      if (matchedNutrition) {
+        fillNutritionForm(matchedNutrition);
+        showToast('已应用匹配数据，请点击保存', 'success');
+      }
+    }
+
+    function fillNutritionForm(n) {
+      document.getElementById('nutritionCalories').value = n.calories || '';
+      document.getElementById('nutritionProtein').value = n.protein || '';
+      document.getElementById('nutritionFat').value = n.fat || '';
+      document.getElementById('nutritionCarbs').value = n.carbs || '';
+      document.getElementById('nutritionFiber').value = n.fiber || '';
+      document.getElementById('nutritionTags').value = (n.tags || []).join(',');
+      document.getElementById('nutritionCookingTime').value = n.cookingTime || '';
+      document.getElementById('nutritionDifficulty').value = n.difficulty || '简单';
+      
+      document.querySelectorAll('.allergen-checkbox').forEach(el => {
+        const value = el.dataset.value;
+        if (n.allergens && n.allergens.includes(value)) {
+          el.classList.add('selected');
+        } else {
+          el.classList.remove('selected');
+        }
+      });
+    }
+
+    async function saveNutrition() {
+      const allergens = [];
+      document.querySelectorAll('.allergen-checkbox.selected').forEach(el => {
+        allergens.push(el.dataset.value);
+      });
+      
+      const tagsText = document.getElementById('nutritionTags').value;
+      const tags = tagsText ? tagsText.split(/[,，]/).map(t => t.trim()).filter(t => t) : [];
+      
+      const nutritionData = {
+        calories: parseFloat(document.getElementById('nutritionCalories').value) || 0,
+        protein: parseFloat(document.getElementById('nutritionProtein').value) || 0,
+        fat: parseFloat(document.getElementById('nutritionFat').value) || 0,
+        carbs: parseFloat(document.getElementById('nutritionCarbs').value) || 0,
+        fiber: parseFloat(document.getElementById('nutritionFiber').value) || 0,
+        allergens,
+        tags,
+        cookingTime: document.getElementById('nutritionCookingTime').value,
+        difficulty: document.getElementById('nutritionDifficulty').value
+      };
+      
+      try {
+        const res = await fetch(`/api/nutrition/${selectedDishId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nutritionData)
+        });
+        
+        if (res.ok) {
+          showToast('营养数据已保存！', 'success');
+        } else {
+          showToast('保存失败');
+        }
+      } catch (e) {
+        showToast('保存失败，请重试');
+      }
+    }
+
+    async function loadSuppliers() {
+      try {
+        const res = await fetch('/api/suppliers');
+        const data = await res.json();
+        currentSuppliers = data.suppliers || [];
+        
+        const container = document.getElementById('suppliersList');
+        
+        if (currentSuppliers.length === 0) {
+          container.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">暂无供应商，请添加</p>';
+          return;
+        }
+        
+        container.innerHTML = currentSuppliers.map(s => `
+          <div class="supplier-card">
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+              <div>
+                <h3 style="margin-bottom: 10px;">${s.name}</h3>
+                <p style="margin: 5px 0; color: #666;">👤 联系人: ${s.contact || '-'}</p>
+                <p style="margin: 5px 0; color: #666;">📞 电话: ${s.phone || '-'}</p>
+                <p style="margin: 5px 0; color: #666;">📍 地址: ${s.address || '-'}</p>
+                <p style="margin: 5px 0; color: #666;">⭐ 评分: ${'⭐'.repeat(s.rating || 3)}</p>
+                ${s.notes ? `<p style="margin: 5px 0; color: #666;">📝 备注: ${s.notes}</p>` : ''}
+              </div>
+              <button class="btn btn-danger" style="padding: 5px 15px;" onclick="deleteSupplier('${s.id}')">删除</button>
+            </div>
+          </div>
+        `).join('');
+        
+        const quoteSupplierSelect = document.getElementById('quoteSupplier');
+        quoteSupplierSelect.innerHTML = '<option value="">-- 请选择供应商 --</option>' + 
+          currentSuppliers.map(s => `<option value="${s.id}">${s.name} (${'⭐'.repeat(s.rating || 3)})</option>`).join('');
+        
+      } catch (e) {
+        console.error('加载供应商失败:', e);
+      }
+    }
+
+    function showAddSupplierModal() {
+      document.getElementById('supplierName').value = '';
+      document.getElementById('supplierContact').value = '';
+      document.getElementById('supplierPhone').value = '';
+      document.getElementById('supplierAddress').value = '';
+      document.getElementById('supplierRating').value = '4';
+      document.getElementById('supplierNotes').value = '';
+      showModal('supplierModal');
+    }
+
+    async function addSupplier() {
+      const name = document.getElementById('supplierName').value.trim();
+      
+      if (!name) {
+        showToast('请输入供应商名称');
+        return;
+      }
+      
+      const supplier = {
+        name,
+        contact: document.getElementById('supplierContact').value.trim(),
+        phone: document.getElementById('supplierPhone').value.trim(),
+        address: document.getElementById('supplierAddress').value.trim(),
+        rating: parseInt(document.getElementById('supplierRating').value),
+        notes: document.getElementById('supplierNotes').value.trim()
+      };
+      
+      try {
+        const res = await fetch('/api/suppliers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(supplier)
+        });
+        
+        if (res.ok) {
+          showToast('供应商已添加！', 'success');
+          closeModal('supplierModal');
+          loadSuppliers();
+        } else {
+          showToast('添加失败');
+        }
+      } catch (e) {
+        showToast('添加失败，请重试');
+      }
+    }
+
+    async function deleteSupplier(id) {
+      if (!confirm('确定要删除这个供应商吗？')) return;
+      
+      try {
+        await fetch(`/api/suppliers/${id}`, { method: 'DELETE' });
+        showToast('供应商已删除', 'success');
+        loadSuppliers();
+      } catch (e) {
+        showToast('删除失败');
+      }
+    }
+
+    function showAddQuoteModal() {
+      if (currentSuppliers.length === 0) {
+        showToast('请先添加供应商');
+        return;
+      }
+      document.getElementById('quoteDishName').value = '';
+      document.getElementById('quotePrice').value = '';
+      document.getElementById('quoteUnit').value = '份';
+      document.getElementById('quoteValidFrom').value = new Date().toISOString().split('T')[0];
+      document.getElementById('quoteValidTo').value = '';
+      document.getElementById('quoteNotes').value = '';
+      showModal('quoteModal');
+    }
+
+    async function addQuote() {
+      const supplierId = document.getElementById('quoteSupplier').value;
+      const dishName = document.getElementById('quoteDishName').value.trim();
+      const price = parseFloat(document.getElementById('quotePrice').value);
+      
+      if (!supplierId || !dishName || isNaN(price)) {
+        showToast('请填写完整信息');
+        return;
+      }
+      
+      const quote = {
+        supplierId,
+        dishName,
+        price,
+        unit: document.getElementById('quoteUnit').value || '份',
+        validFrom: document.getElementById('quoteValidFrom').value,
+        validTo: document.getElementById('quoteValidTo').value || null,
+        notes: document.getElementById('quoteNotes').value.trim()
+      };
+      
+      try {
+        const res = await fetch('/api/suppliers/quotes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(quote)
+        });
+        
+        if (res.ok) {
+          showToast('报价已录入！', 'success');
+          closeModal('quoteModal');
+          loadQuotes();
+        } else {
+          showToast('录入失败');
+        }
+      } catch (e) {
+        showToast('录入失败，请重试');
+      }
+    }
+
+    async function loadQuotes() {
+      try {
+        const res = await fetch('/api/suppliers/quotes');
+        const data = await res.json();
+        currentQuotes = data.quotes || [];
+        
+        const container = document.getElementById('quotesList');
+        
+        if (currentQuotes.length === 0) {
+          container.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">暂无报价，请录入</p>';
+          return;
+        }
+        
+        container.innerHTML = currentQuotes.map(q => `
+          <div class="quote-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong>${q.dishName}</strong> - ${q.supplierName}
+                <span class="price-badge" style="margin-left: 10px;">¥${q.price.toFixed(2)}/${q.unit}</span>
+              </div>
+              <button class="btn btn-danger" style="padding: 5px 15px;" onclick="deleteQuote('${q.id}')">删除</button>
+            </div>
+            <p style="margin: 8px 0 0 0; color: #666; font-size: 0.85rem;">
+              有效期: ${q.validFrom ? new Date(q.validFrom).toLocaleDateString('zh-CN') : '-'} ${q.validTo ? `至 ${new Date(q.validTo).toLocaleDateString('zh-CN')}` : ''}
+              ${q.notes ? ` | 备注: ${q.notes}` : ''}
+            </p>
+          </div>
+        `).join('');
+      } catch (e) {
+        console.error('加载报价失败:', e);
+      }
+    }
+
+    async function deleteQuote(id) {
+      if (!confirm('确定要删除这条报价吗？')) return;
+      
+      try {
+        await fetch(`/api/suppliers/quotes/${id}`, { method: 'DELETE' });
+        showToast('报价已删除', 'success');
+        loadQuotes();
+      } catch (e) {
+        showToast('删除失败');
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/history?limit=10');
+        const data = await res.json();
+        
+        const container = document.getElementById('historyList');
+        
+        if (data.records.length === 0) {
+          container.innerHTML = '<p style="color: #999; text-align: center; padding: 40px;">暂无历史记录。投票截止后会自动归档。</p>';
+          return;
+        }
+        
+        container.innerHTML = data.records.map(r => `
+          <div class="history-card">
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+              <div>
+                <h3 style="margin-bottom: 10px;">📅 ${new Date(r.date).toLocaleString('zh-CN')}</h3>
+                <p style="color: #666; margin: 5px 0;">
+                  📋 菜品数: ${r.menu.length} | 🗳️ 总票数: ${r.totalVotes} | 👥 参与用户: ${r.uniqueVoters}
+                </p>
+                ${r.winningDish ? `<p style="color: #666; margin: 5px 0;">🏆 冠军: <span class="winner-badge">${r.winningDish.name}</span> (${r.winningDish.votes}票)</p>` : ''}
+              </div>
+              <button class="btn btn-primary" style="padding: 5px 15px;" onclick="showHistoryDetail('${r.id}')">查看详情</button>
+            </div>
+          </div>
+        `).join('');
+        
+      } catch (e) {
+        console.error('加载历史记录失败:', e);
+      }
+    }
+
+    async function showHistoryDetail(id) {
+      try {
+        const res = await fetch(`/api/history/${id}`);
+        const record = await res.json();
+        
+        let html = `<h3>📅 ${new Date(record.date).toLocaleString('zh-CN')}</h3>`;
+        html += `<p style="margin: 10px 0;">总票数: ${record.totalVotes} | 参与用户: ${record.uniqueVoters}</p>`;
+        html += '<h4 style="margin: 20px 0 10px;">详细菜单:</h4>';
+        html += '<ul style="list-style: none; padding: 0;">';
+        
+        record.menu.forEach((dish, index) => {
+          html += `<li style="padding: 10px; background: #f8f9fa; margin: 5px 0; border-radius: 8px;">
+            ${index === 0 ? '🥇 ' : index === 1 ? '🥈 ' : index === 2 ? '🥉 ' : ''}
+            <strong>${dish.name}</strong> - ${dish.votes}票
+            ${dish.nutrition ? ` | 🔥${dish.nutrition.calories || '-'}千卡` : ''}
+          </li>`;
+        });
+        html += '</ul>';
+        
+        alert(html.replace(/<[^>]*>/g, ''));
+      } catch (e) {
+        showToast('加载详情失败');
+      }
+    }
+
+    async function resetAllData() {
+      if (!confirm('⚠️ 确定要重置所有数据吗？\n\n此操作将清除：\n- 所有菜品\n- 所有投票记录\n- 所有建议\n\n将无法恢复！')) return;
+      
+      if (!confirm('再次确认：真的要删除所有数据吗？')) return;
+      
+      try {
+        const res = await fetch('/api/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm: 'yes' })
+        });
+        
+        if (res.ok) {
+          showToast('所有数据已重置', 'success');
+          loadMenu();
+          loadStats();
+          loadVotingStatus();
+        } else {
+          showToast('重置失败');
+        }
+      } catch (e) {
+        showToast('重置失败，请重试');
+      }
+    }
+
+    document.getElementById('addDishForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById('dishName').value.trim();
+      const description = document.getElementById('dishDescription').value.trim();
+      const image = document.getElementById('dishImage').value.trim();
+
+      if (!name) {
+        showToast('请输入菜名');
+        return;
+      }
+
+      if (name.length > 50) {
+        showToast('菜名不能超过50个字符');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/menu', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, description, image })
+        });
+
+        if (res.ok) {
+          document.getElementById('addDishForm').reset();
+          showToast('菜品发布成功！', 'success');
+        } else {
+          const data = await res.json();
+          showToast(data.error || '发布失败');
+        }
+      } catch (e) {
+        showToast('发布失败，请检查网络');
+      }
+    });
+
+    document.getElementById('toggleVoting').addEventListener('click', async () => {
+      const newStatus = !votingActive;
+      const action = newStatus ? '开启' : '截止';
+      
+      if (!newStatus && !confirm(`确定要${action}投票吗？截止后菜单将自动归档到历史记录。`)) return;
+      
+      try {
+        await fetch('/api/voting/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active: newStatus, endTime: votingEndTime })
+        });
+        showToast(`投票已${action}`, 'success');
+        loadVotingStatus();
+        loadStats();
+      } catch (e) {
+        showToast('操作失败，请重试');
+      }
+    });
+
+    document.querySelectorAll('.modal').forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          closeModal(modal.id);
+        }
+      });
+    });
+
+    init();
+    connectSocket();
+  </script>
+  <script src="/socket.io/socket.io.js"></script>
+</body>
+</html>

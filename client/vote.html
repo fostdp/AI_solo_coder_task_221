@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>居民投票 - 社区食堂投票系统</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .voted-indicator {
+      background: #2b8a3e !important;
+      color: white !important;
+      border-color: #2b8a3e !important;
+      cursor: not-allowed !important;
+    }
+    .error-toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #ff6b6b;
+      color: white;
+      padding: 15px 25px;
+      border-radius: 8px;
+      z-index: 10000;
+      animation: slideIn 0.3s ease;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    .success-toast {
+      background: #51cf66 !important;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .countdown {
+      background: #495057;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      display: inline-block;
+      margin-top: 10px;
+      font-family: monospace;
+      font-size: 1.2rem;
+    }
+    .voting-closed {
+      filter: grayscale(100%);
+      opacity: 0.8;
+    }
+    .vote-ribbon.closed {
+      background: #c92a2a !important;
+    }
+    .vote-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .nutrition-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      margin: 2px;
+      font-weight: 600;
+    }
+    .nutrition-calories {
+      background: #fff3bf;
+      color: #e67700;
+    }
+    .nutrition-protein {
+      background: #d3f9d8;
+      color: #2b8a3e;
+    }
+    .nutrition-fat {
+      background: #ffe3e3;
+      color: #c92a2a;
+    }
+    .nutrition-carbs {
+      background: #dbe4ff;
+      color: #364fc7;
+    }
+    .allergen-tag {
+      background: #fff5f5;
+      border: 1px solid #fa5252;
+      color: #c92a2a;
+    }
+    .nutrition-info {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 0.85rem;
+    }
+    .nutrition-header {
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #495057;
+    }
+    .allergen-warning {
+      background: #fff5f5;
+      border-left: 4px solid #fa5252;
+      padding: 8px 12px;
+      margin-top: 8px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🗳️ 明日菜品投票</h1>
+      <p>为你喜欢的菜品点赞！</p>
+    </header>
+    
+    <nav class="navigation">
+      <a href="index.html" class="nav-link">🏠 首页</a>
+      <a href="admin.html" class="nav-link">📋 管理员</a>
+      <a href="vote.html" class="nav-link active">🗳️ 投票</a>
+      <a href="stats.html" class="nav-link">📊 统计</a>
+    </nav>
+
+    <div id="votingRibbon" class="vote-ribbon">
+      <h3>🔔 投票进行中！快来为你喜欢的菜品点赞吧！</h3>
+      <div id="countdownDisplay" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <h2>📋 明日候选菜单</h2>
+      <p style="color: #666; margin-bottom: 15px; font-size: 0.9rem;">
+        💡 提示：每道菜只能投票一次。点击菜品卡片可查看详细营养信息。
+      </p>
+      <div id="votingList" class="menu-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    let socket;
+    let voteStats = [];
+    let votingActive = true;
+    let votingEndTime = null;
+    let votedDishes = [];
+    let countdownInterval = null;
+    let nutritionCache = {};
+
+    function showToast(message, type = 'error') {
+      const existing = document.querySelector('.error-toast');
+      if (existing) existing.remove();
+      
+      const toast = document.createElement('div');
+      toast.className = `error-toast ${type === 'success' ? 'success-toast' : ''}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function updateCountdown() {
+      const display = document.getElementById('countdownDisplay');
+      if (!votingEndTime || !votingActive) {
+        display.style.display = 'none';
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+        }
+        return;
+      }
+
+      display.style.display = 'block';
+      const endTime = new Date(votingEndTime).getTime();
+      
+      function tick() {
+        const now = Date.now();
+        const diff = endTime - now;
+        
+        if (diff <= 0) {
+          display.innerHTML = '投票已截止';
+          if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+          }
+          return;
+        }
+
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        
+        display.innerHTML = `⏳ 距离截止还剩: ${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+      }
+
+      tick();
+      if (!countdownInterval) {
+        countdownInterval = setInterval(tick, 1000);
+      }
+    }
+
+    function renderNutrition(dish, nutrition) {
+      if (!nutrition) return '';
+      
+      let html = '<div class="nutrition-info">';
+      html += '<div class="nutrition-header">🥗 营养信息</div>';
+      html += '<div style="display: flex; flex-wrap: wrap; gap: 5px;">';
+      
+      if (nutrition.calories) {
+        html += `<span class="nutrition-badge nutrition-calories">🔥 ${nutrition.calories} 千卡</span>`;
+      }
+      if (nutrition.protein) {
+        html += `<span class="nutrition-badge nutrition-protein">💪 蛋白质 ${nutrition.protein}g</span>`;
+      }
+      if (nutrition.fat) {
+        html += `<span class="nutrition-badge nutrition-fat">🧈 脂肪 ${nutrition.fat}g</span>`;
+      }
+      if (nutrition.carbs) {
+        html += `<span class="nutrition-badge nutrition-carbs">🍞 碳水 ${nutrition.carbs}g</span>`;
+      }
+      if (nutrition.fiber) {
+        html += `<span class="nutrition-badge" style="background:#e8f5e9;color:#2e7d32;">🌿 纤维 ${nutrition.fiber}g</span>`;
+      }
+      
+      html += '</div>';
+      
+      if (nutrition.allergens && nutrition.allergens.length > 0) {
+        const allergenIcons = {
+          '大豆': '🫘', '花生': '🥜', '鱼类': '🐟', '海鲜': '🦐',
+          '鸡蛋': '🥚', '乳制品': '🥛', '小麦': '🌾', '大蒜': '🧄',
+          '坚果': '🌰', '芝麻': '🫒'
+        };
+        html += '<div class="allergen-warning">';
+        html += '<strong>⚠️ 过敏原提示：</strong>';
+        nutrition.allergens.forEach(a => {
+          html += `<span style="margin-left:5px;">${allergenIcons[a] || ''} ${a}</span>`;
+        });
+        html += '</div>';
+      }
+      
+      if (nutrition.tags && nutrition.tags.length > 0) {
+        html += '<div style="margin-top:8px;">';
+        nutrition.tags.forEach(tag => {
+          html += `<span style="background:#e7f5ff;color:#1971c2;padding:2px 8px;border-radius:10px;font-size:0.75rem;margin-right:5px;">${tag}</span>`;
+        });
+        html += '</div>';
+      }
+      
+      html += '</div>';
+      return html;
+    }
+
+    async function loadNutrition(dish) {
+      if (nutritionCache[dish.id]) {
+        return nutritionCache[dish.id];
+      }
+      
+      try {
+        const res = await fetch(`/api/nutrition/${dish.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          nutritionCache[dish.id] = data.nutrition;
+          return data.nutrition;
+        }
+      } catch (e) {
+        console.error('加载营养数据失败:', e);
+      }
+      return null;
+    }
+
+    async function init() {
+      await loadInitialData();
+      connectSocket();
+    }
+
+    function connectSocket() {
+      socket = io();
+      
+      socket.on('initialData', (data) => {
+        voteStats = data.votes;
+        updateVotingStatus(data.votingStatus.active, data.votingStatus.endTime);
+        loadUserVotes();
+      });
+
+      socket.on('voteCast', (data) => {
+        voteStats = data.votes;
+        const dishEl = document.querySelector(`[data-dish-id="${data.dishId}"] .vote-count`);
+        if (dishEl) {
+          const newCount = data.votes.find(d => d.id === data.dishId)?.votes || 0;
+          dishEl.textContent = newCount;
+          dishEl.classList.add('animate');
+          setTimeout(() => dishEl.classList.remove('animate'), 500);
+        }
+        updateProgressBars();
+      });
+
+      socket.on('menuUpdated', async () => {
+        const res = await fetch('/api/votes');
+        voteStats = await res.json();
+        nutritionCache = {};
+        loadUserVotes();
+      });
+
+      socket.on('votingStatusChanged', (status) => {
+        updateVotingStatus(status.active, status.endTime);
+      });
+    }
+
+    async function loadUserVotes() {
+      try {
+        const res = await fetch('/api/user-votes');
+        const data = await res.json();
+        votedDishes = data.votedDishes || [];
+        renderMenu();
+      } catch (e) {
+        console.error('获取用户投票状态失败:', e);
+        renderMenu();
+      }
+    }
+
+    async function loadInitialData() {
+      try {
+        const [votesRes, statusRes] = await Promise.all([
+          fetch('/api/votes'),
+          fetch('/api/voting/status')
+        ]);
+        voteStats = await votesRes.json();
+        const status = await statusRes.json();
+        updateVotingStatus(status.active, status.endTime);
+        await loadUserVotes();
+      } catch (e) {
+        console.error('加载初始数据失败:', e);
+        showToast('加载数据失败，请刷新页面重试');
+      }
+    }
+
+    function updateVotingStatus(active, endTime) {
+      votingActive = active;
+      votingEndTime = endTime;
+      
+      const ribbon = document.getElementById('votingRibbon');
+      const ribbonTitle = ribbon.querySelector('h3');
+      
+      if (active) {
+        ribbonTitle.innerHTML = '🔔 投票进行中！快来为你喜欢的菜品点赞吧！';
+        ribbon.classList.remove('closed');
+      } else {
+        ribbonTitle.innerHTML = '⏰ 投票已截止！感谢您的参与！';
+        ribbon.classList.add('closed');
+      }
+      
+      updateCountdown();
+      renderMenu();
+    }
+
+    function updateProgressBars() {
+      const maxVotes = Math.max(...voteStats.map(d => d.votes || 0), 1);
+      
+      voteStats.forEach(dish => {
+        const progressEl = document.querySelector(`[data-dish-id="${dish.id}"] .progress-fill`);
+        if (progressEl) {
+          const percentage = (dish.votes / maxVotes) * 100;
+          progressEl.style.width = `${percentage}%`;
+        }
+      });
+    }
+
+    async function renderMenu() {
+      const container = document.getElementById('votingList');
+      const maxVotes = Math.max(...voteStats.map(d => d.votes || 0), 1);
+      
+      if (voteStats.length === 0) {
+        container.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding: 40px; color: #999;">暂无候选菜品</p>';
+        return;
+      }
+
+      container.innerHTML = '';
+      
+      for (const dish of voteStats) {
+        const nutrition = await loadNutrition(dish);
+        const hasVoted = votedDishes.includes(dish.id);
+        const buttonText = hasVoted ? '✅ 已投票' : '👍 点赞';
+        const buttonClass = hasVoted ? 'voted-indicator' : '';
+        const cardClass = !votingActive ? 'voting-closed' : '';
+        
+        const dishHtml = `
+        <div class="dish-card ${cardClass}" data-dish-id="${dish.id}">
+          <div class="dish-image">
+            ${dish.image ? `<img src="${dish.image}" alt="${dish.name}" onerror="this.parentElement.innerHTML='🍽️'">` : '🍽️'}
+          </div>
+          <div class="dish-content">
+            <div class="dish-name">${dish.name}</div>
+            <div class="dish-description">${dish.description || '暂无描述'}</div>
+            ${renderNutrition(dish, nutrition)}
+            <div class="progress-bar" style="margin-bottom: 10px;">
+              <div class="progress-fill" style="width: ${(dish.votes / maxVotes) * 100}%"></div>
+            </div>
+            <div class="vote-section">
+              <button 
+                class="vote-btn ${buttonClass}" 
+                onclick="vote('${dish.id}')" 
+                ${!votingActive || hasVoted ? 'disabled' : ''}
+              >
+                ${buttonText}
+              </button>
+              <span class="vote-count">${dish.votes || 0}</span>
+            </div>
+            ${votingActive ? `
+              <div class="suggestion-section">
+                <div class="suggestion-input">
+                  <input type="text" placeholder="提出修改建议..." id="suggestion-${dish.id}" onkeypress="handleSuggestionKey(event, '${dish.id}')">
+                  <button class="btn btn-primary" style="padding: 8px 15px;" onclick="submitSuggestion('${dish.id}')">发送</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+        `;
+        container.insertAdjacentHTML('beforeend', dishHtml);
+      }
+    }
+
+    async function vote(dishId) {
+      if (!votingActive) {
+        showToast('投票已截止！');
+        return;
+      }
+      
+      if (votedDishes.includes(dishId)) {
+        showToast('您已经为这道菜投过票了！', 'success');
+        return;
+      }
+      
+      try {
+        const res = await fetch(`/api/vote/${dishId}`, { 
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const data = await res.json();
+        
+        if (!res.ok) {
+          if (res.status === 429) {
+            votedDishes.push(dishId);
+            renderMenu();
+            showToast('您已经为这道菜投过票了！', 'success');
+          } else if (res.status === 403) {
+            showToast(data.error || '投票已截止！');
+            updateVotingStatus(false, votingEndTime);
+          } else {
+            showToast(data.error || '投票失败，请重试');
+          }
+          return;
+        }
+        
+        votedDishes.push(dishId);
+        showToast('投票成功！', 'success');
+        renderMenu();
+      } catch (error) {
+        console.error('投票失败:', error);
+        showToast('网络错误，请检查连接后重试');
+      }
+    }
+
+    async function submitSuggestion(dishId) {
+      const input = document.getElementById(`suggestion-${dishId}`);
+      const text = input.value.trim();
+      
+      if (!text) {
+        showToast('请输入建议内容');
+        return;
+      }
+
+      if (!votingActive) {
+        showToast('投票已截止！');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/suggestion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dishId, text })
+        });
+
+        if (res.ok) {
+          input.value = '';
+          showToast('感谢您的建议！', 'success');
+        } else {
+          const data = await res.json();
+          showToast(data.error || '提交建议失败');
+        }
+      } catch (error) {
+        console.error('提交建议失败:', error);
+        showToast('网络错误，请重试');
+      }
+    }
+
+    function handleSuggestionKey(event, dishId) {
+      if (event.key === 'Enter') {
+        submitSuggestion(dishId);
+      }
+    }
+
+    init();
+  </script>
+  <script src="/socket.io/socket.io.js"></script>
+</body>
+</html>
